@@ -2,9 +2,11 @@ package library
 
 import (
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
+	toml "github.com/pelletier/go-toml/v2"
 	"github.com/sichengchen/eipgam/internal/agent"
 )
 
@@ -56,6 +58,10 @@ open_links_in = "app"
 // everything else it wrote stay through both, imported into the library
 // or not.
 func TestCodexOffKeepsAppsOwnConfig(t *testing.T) {
+	var want map[string]any
+	if err := toml.Unmarshal([]byte(codexAppOwnConfig), &want); err != nil {
+		t.Fatal(err)
+	}
 	for _, imported := range []bool{false, true} {
 		t.Run(map[bool]string{false: "own", true: "imported"}[imported], func(t *testing.T) {
 			h := sandbox(t)
@@ -87,13 +93,20 @@ func TestCodexOffKeepsAppsOwnConfig(t *testing.T) {
 				t.Fatal(err)
 			}
 			off := read(t, path)
-			for _, l := range strings.Split(codexAppOwnConfig, "\n") {
-				if l = strings.TrimSpace(l); l != "" && !strings.Contains(off, l) {
-					t.Errorf("lost %q", l)
-				}
+			var got map[string]any
+			if err := toml.Unmarshal([]byte(off), &got); err != nil {
+				t.Fatalf("invalid restored config: %v", err)
 			}
-			if t.Failed() {
-				t.Logf("on eipgam:\n%s\n\noff:\n%s", on, off)
+			servers, _ := got["mcp_servers"].(map[string]any)
+			mem, _ := servers["mem"].(map[string]any)
+			if mem["command"] != "node" {
+				t.Errorf("Library server was not restored as stdio: %v", mem)
+			}
+			delete(servers, "mem")
+			// The imported server can be restored with an inline env table.
+			// Compare decoded values, including the nested environment.
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("app's own configuration changed after switching off:\non eipgam:\n%s\noff:\n%s", on, off)
 			}
 		})
 	}
