@@ -1,6 +1,9 @@
 name: Prepare macOS release
+run-name: ${{ github.event_name == 'repository_dispatch' && format('Prepare macOS release ({0})', github.event.client_payload.request_id) || 'Prepare macOS release' }}
 
 on:
+  repository_dispatch:
+    types: [prepare-eipgam-release]
   workflow_dispatch:
     inputs:
       bump:
@@ -31,8 +34,13 @@ jobs:
       - name: Select release version
         id: version
         env:
-          BUMP: ${{ inputs.bump }}
+          BUMP: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.bump || inputs.bump }}
+          REQUEST_ID: ${{ github.event.client_payload.request_id }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == repository_dispatch && ! "$REQUEST_ID" =~ ^[0-9]+-[0-9]+$ ]]; then
+            echo "::error::Missing or invalid release request ID."
+            exit 1
+          fi
           version=$(python3 build/darwin/release-version.py "$BUMP")
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 

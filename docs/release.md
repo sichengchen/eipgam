@@ -9,6 +9,10 @@ available through the **Test** workflow's manual `cross_platform` option.
 Apple credentials are managed by the [signing environment](https://github.com/sichengchen/macos-release#configure-once).
 The release GitHub App needs access to eipgam and the tap.
 
+The signer dispatches `prepare-eipgam-release` to eipgam’s default branch
+and matches the preparation run by the request ID in its title. The
+source workflow remains available for manual dispatch on `main`.
+
 1. In [macos-release Actions](https://github.com/sichengchen/macos-release/actions/workflows/release-macos.yml),
    run **Sign and notarize macOS release** on `main` with `app=eipgam`.
    Choose `current` for the first release at 0.2.0, or choose a bump from
