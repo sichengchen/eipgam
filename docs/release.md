@@ -18,8 +18,8 @@ source workflow remains available for manual dispatch on `main`.
    Choose `current` for the first release at 0.2.0, or choose a bump from
    the highest stable source tag. Leave the run ID blank to start a build.
    You can also supply the run ID of a successful **Prepare macOS release** run.
-   When the build and CI may take more than 50 minutes, start that workflow
-   separately and pass its completed run ID.
+   The signer waits up to 85 minutes for a new build. If preparation takes
+   longer, use its completed run ID once it succeeds.
 2. Leave **Publish** off for the signing check. For a release, enable
    **Publish**. The signer verifies the app, staples the notarization ticket,
    tags the built source commit `vX.Y.Z`, and uploads
