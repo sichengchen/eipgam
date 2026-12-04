@@ -613,6 +613,26 @@ the key's leaves the call as asked, with a log line (`compactRefused`).
   `TestUnroutedMaskingNotCutOff`, `TestUnroutedSlotWaitNotCutOff`,
   `TestUnroutedMostLeavesOutMasking`, `TestMaskingModelWaitNotCutOffAtMost`.
 
+
+When translating a request to Responses, `buildResponses` also runs
+`joinToolRuns` before it fills in missing tool outputs. Interleaved messages
+move after the tool results so a strict upstream can match every call to its
+output. [`responses.go`](../../internal/gateway/responses.go)
+
+Buffered and rebuilt Anthropic Messages replies retain the upstream
+`stop_sequence` reason and its exact stop string, including an empty string.
+They also retain `pause_turn` and `model_context_window_exceeded`.
+`decodeAnthropic` carries these fields through the collector and
+`Result.anthropicStop` uses the current ending when rendering Messages.
+[`anthropic.go`](../../internal/gateway/anthropic.go)
+
+For a buffered reply translated to Gemini, `parseGemini` reads
+`thinkingConfig.includeThoughts` and `render` includes thought parts only
+when that setting is true. Usage still counts thought tokens. The streaming
+loop guard still receives thoughts in translated streams.
+[`gemini.go`](../../internal/gateway/gemini.go) ·
+[`gateway.go`](../../internal/gateway/gateway.go)
+
 ## A route group held to chosen accounts
 
 A routing group may be held to some accounts of a provider (`Group.Accounts`,
